@@ -27,7 +27,7 @@ that changed something: `prefix + r` in tmux, and reopen nvim.
 `install.sh` needs `sudo` for apt packages and the system audio tweak. Without
 it, the script says so and asks whether to continue with only the steps that
 work unprivileged — shell config, nvim, the tmux/nvim configs, fzf/fd/rg/gh,
-node, uv, conda and the fonts. To skip the prompt on a non-interactive machine:
+node, uv, Claude Code, conda and the fonts. To skip the prompt on a non-interactive machine:
 
 ```sh
 NO_SUDO=1 bash ~/.dotfiles/install.sh
@@ -59,6 +59,10 @@ Anything skipped is listed at the end of the run.
   the files the repo owns (what `git ls-files` reports, so `.gitignore` decides)
   and never deletes anything else in the destination, which is what lets tpm's
   plugin checkouts and nvim's plugin lockfile live alongside them.
+- `config/claude/skills` — agent skills (one folder with a `SKILL.md` each),
+  copied the same way into `~/.claude/skills`, where Claude Code loads personal
+  skills from in every project. `bash install.sh skills` installs or updates
+  just those.
 - `packages/git.sh` — the one interactive script: git identity, then either an
   SSH key (the default) or a personal access token kept in `pass`. Run it on its
   own with `bash install.sh git`; a full run does it last, and it's a no-op once
@@ -101,7 +105,13 @@ touched. The one cost of that rewrite: tools fetching *public* dependencies
 from the same host (cargo, go, pip) also switch to SSH and need the key in an
 agent. If that breaks an unattended build, change `insteadOf` to
 `pushInsteadOf` in `~/.gitconfig` — fetches go back to https and only pushes
-need the key.
+need the key. nvim's plugin manager is one of those tools, so
+`bash/ssh_agent.sh` makes sure every shell has an agent: the desktop's
+(gnome-keyring, or gcr on 24.04, which doesn't always export it) or, failing
+that — a TTY, an SSH login — one of its own at `$XDG_RUNTIME_DIR/ssh-agent.socket`
+that all shells share. The key is unlocked into it on first use: `git.sh`'s
+connection test does that during setup, and after a reboot run `ssh-add` once
+before letting nvim update plugins.
 
 **Personal access token.** For hosts that block SSH. Sets up a GPG key and a
 `pass` store if they don't exist, reads the token into `pass` at `git/<host>`,
@@ -139,7 +149,7 @@ open a browser. `install.sh git` removes the leftover global
 - **A running nvim does not re-read its config either.** Quit and reopen it, or
   use `:restart`.
 - **Where things land.** Tools that publish a current upstream binary (nvim, rg,
-  fd, fzf, gh, tree-sitter, uv) are installed under `~/.local` rather than from
+  fd, fzf, gh, tree-sitter, uv, claude) are installed under `~/.local` rather than from
   apt — apt's versions lag, and this keeps them working without root. `bash/exports.sh`
   puts `~/.local/bin` and `~/.local/share/*/bin` on `PATH`.
 - **Desktop settings** that live in dconf rather than a file are applied with
@@ -275,6 +285,16 @@ open a browser. `install.sh git` removes the leftover global
   the sequence loses nothing: tmux still fits the layouts to the real window.
   The size is a request, not a guarantee — gnome-terminal clamps it to what the
   screen fits, so a layout saved on a bigger monitor comes back a few rows short.
+  Once resized, the window is centred on the monitor it's on with `xdotool`
+  (installed by `packages/latex.sh`). That needs X11; without `xdotool`, or on
+  Wayland, the window just stays where it was.
+- **Claude Code comes back in its panes, in the same conversation.**
+  `@resurrect-processes` has resurrect run `scripts/claude_resume.sh` wherever
+  `claude` was running. At save time `resurrect_save.sh` reads which session
+  each running Claude has open (from `~/.claude/sessions/<pid>.json`) and writes
+  it next to the save as `claude_sessions`, keyed by `session:window.pane`. The
+  restore script resumes that session by ID, or falls back to
+  `claude --continue` (the latest conversation in that directory).
 - **Saving is refused for the first 10 seconds after tmux starts.**
   Every save repoints resurrect's `last`, which is what a restore loads. So a
   save made in a fresh server, before the restore has finished or out of habit,

@@ -6,6 +6,23 @@ set -uo pipefail
 
 RESURRECT="$HOME/.config/tmux/plugins/tmux-resurrect/scripts"
 
+# Centre the focused window -- the terminal `tmux r` was just typed into -- on
+# the monitor holding its centre. X11 only: xdotool can't see Wayland windows,
+# so without it (or xrandr, or a display) the window just stays where it is.
+center_window() {
+  command -v xdotool >/dev/null && command -v xrandr >/dev/null && [ -n "${DISPLAY:-}" ] || return 0
+  local win nx="" ny="" X Y WIDTH HEIGHT WINDOW SCREEN
+  win="$(xdotool getactivewindow 2>/dev/null)" || return 0
+  eval "$(xdotool getwindowgeometry --shell "$win")"
+  # Monitor lines look like ` 0: +*DP-5 2560/597x1440/336+2560+0  DP-5`.
+  read -r nx ny < <(xrandr --listactivemonitors | awk \
+    -v cx=$((X + WIDTH / 2)) -v cy=$((Y + HEIGHT / 2)) -v w="$WIDTH" -v h="$HEIGHT" '
+    NR > 1 { split($3, m, /[\/x+]/)
+      if (cx >= m[5] && cx < m[5] + m[1] && cy >= m[6] && cy < m[6] + m[3]) {
+        print int(m[5] + (m[1] - w) / 2), int(m[6] + (m[3] - h) / 2); exit } }')
+  [ -n "$nx" ] && xdotool windowmove "$win" "$nx" "$ny"
+}
+
 # A running server already has its sessions. Restoring into it would only add
 # duplicates of whatever the save shares with it, so just go to them.
 if tmux has-session 2>/dev/null; then
@@ -52,6 +69,7 @@ if [ -n "$cols" ]; then
     # and tmux then just fits the layouts to the window's real size.
     printf '\033[8;%d;%dt' "$rows" "$cols"
     sleep 0.3 # let the resize land before tmux reads the terminal size
+    center_window
   fi
   # Sessions that restore.sh creates have no client attached either, so they
   # take their size from this rather than from tmux's 80x24 default.

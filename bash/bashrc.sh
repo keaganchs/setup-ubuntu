@@ -9,6 +9,7 @@ for _f in "$_dotfiles_bash_dir"/exports.sh \
           "$_dotfiles_bash_dir"/aliases.sh \
           "$_dotfiles_bash_dir"/functions.sh \
           "$_dotfiles_bash_dir"/integrations.sh \
+          "$_dotfiles_bash_dir"/ssh_agent.sh \
           "$_dotfiles_bash_dir"/prompt.sh; do
   [ -r "$_f" ] && . "$_f"
 done

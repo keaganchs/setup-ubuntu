@@ -106,6 +106,10 @@ if [ "$method" = ssh ]; then
   cat "$key.pub"
   echo
   read -r -p "Press enter once it's added to test the connection... " _
+  # With an agent reachable, the test below also unlocks the key into it
+  # (AddKeysToAgent), so nvim can fetch its plugins over SSH straight away.
+  # shellcheck source=../bash/ssh_agent.sh
+  source "$DOTFILES_DIR/bash/ssh_agent.sh"
   # Both GitHub and GitLab refuse the shell and exit 1 even when the key is
   # accepted, so the greeting is the signal and the status means nothing. It
   # has to be swallowed rather than just ignored: this is the last command in

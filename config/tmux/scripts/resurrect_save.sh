@@ -33,4 +33,19 @@ case "$size" in
   [0-9]*' '[0-9]*) printf '%s\n' "$size" > "$(resurrect_dir)/last_size" ;;
 esac
 
+# Resurrect restarts `claude` in its panes (@resurrect-processes in tmux.conf)
+# but can't tell which conversation each one had open. Claude Code writes that
+# per process to ~/.claude/sessions/<pid>.json, tied to the pane by its %id --
+# which a restore doesn't keep -- so record it by session:window.pane instead;
+# claude_resume.sh looks it up there.
+# ponytail: that file is Claude Code's internal state, not a documented API; if
+# its fields change this records nothing and panes fall back to --continue.
+jq -r 'select(.tmux) | [.pid, .sessionId, (.tmux | sub(".*\\."; ""))] | @tsv' \
+    "$HOME"/.claude/sessions/*.json 2>/dev/null |
+  while IFS=$'\t' read -r pid sid pane; do
+    kill -0 "$pid" 2>/dev/null || continue # a file left behind by a dead claude
+    pos="$(tmux display-message -p -t "$pane" '#{session_name}:#{window_index}.#{pane_index}' 2>/dev/null)" || continue
+    printf '%s\t%s\n' "$pos" "$sid"
+  done > "$(resurrect_dir)/claude_sessions"
+
 exec "$RESURRECT/save.sh"
