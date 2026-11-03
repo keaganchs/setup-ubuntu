@@ -1,5 +1,7 @@
 vim.pack.add({ "https://github.com/stevearc/oil.nvim" })
-vim.keymap.set("n", "<leader>o", ":Oil<CR> --float")
+vim.keymap.set("n", "<leader>o", "<cmd>Oil --float<CR>")
+-- The current file's directory; inside oil, - goes up another level.
+vim.keymap.set("n", "-", "<cmd>Oil<CR>")
 
 local function parse_output(proc)
 	local result = proc:wait()

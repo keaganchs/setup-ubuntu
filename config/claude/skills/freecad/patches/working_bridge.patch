@@ -1,0 +1,97 @@
+--- a/working_bridge.py
++++ b/working_bridge.py
+@@ -32,11 +32,52 @@
+     # Check if FreeCAD is available (cross-platform)
+     if platform.system() == "Windows":
+         socket_path = "localhost:23456"
+-        freecad_available = True  # We'll check connection when needed
+     else:
+         socket_path = "/tmp/freecad_mcp.sock"
+-        freecad_available = os.path.exists(socket_path)
+-    
++
++    def freecad_available() -> bool:
++        """Probe for FreeCAD live, per call.
++
++        Checked at call time rather than cached at startup, so FreeCAD can be
++        started or restarted after this bridge without the tools disappearing.
++        """
++        try:
++            if platform.system() == "Windows":
++                sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
++                sock.settimeout(1.0)
++                sock.connect(('localhost', 23456))
++            else:
++                if not os.path.exists(socket_path):
++                    return False
++                sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
++                sock.settimeout(1.0)
++                sock.connect(socket_path)
++            sock.close()
++            return True
++        except Exception:
++            return False
++
++    def recv_response(sock, timeout: float = 120.0) -> str:
++        """Read one complete JSON response.
++
++        FreeCAD keeps the connection open after replying, so read until the
++        buffer parses rather than closing after a single fixed-size recv --
++        screenshot payloads run well past any single-read buffer.
++        """
++        sock.settimeout(timeout)
++        buf = b""
++        while True:
++            chunk = sock.recv(65536)
++            if not chunk:
++                break
++            buf += chunk
++            try:
++                json.loads(buf.decode('utf-8'))
++                break
++            except Exception:
++                continue
++        return buf.decode('utf-8', errors='replace')
++
+     async def send_to_freecad(tool_name: str, args: dict) -> str:
+         """Send command to FreeCAD via socket (cross-platform)"""
+         try:
+@@ -53,9 +94,9 @@
+             # Send command
+             command = json.dumps({"tool": tool_name, "args": args})
+             sock.send(command.encode('utf-8'))
+-            
++
+             # Receive response
+-            response = sock.recv(8192).decode('utf-8')
++            response = recv_response(sock)
+             sock.close()
+             
+             # Check if this is a selection workflow response
+@@ -126,8 +167,10 @@
+             )
+         ]
+         
+-        # Add Phase 1 Smart Dispatchers if socket is available
+-        if freecad_available:
++        # Phase 1 Smart Dispatchers are always advertised: MCP clients cache the
++        # tool list from startup, so gating it on FreeCAD already running would
++        # hide the tools for the whole session if FreeCAD starts second.
++        if True:
+             smart_dispatchers = [
+                 types.Tool(
+                     name="partdesign_operations", 
+@@ -308,10 +351,11 @@
+         """Handle tool calls with smart dispatcher routing"""
+         
+         if name == "check_freecad_connection":
++            connected = freecad_available()
+             status = {
+-                "freecad_socket_exists": freecad_available,
++                "freecad_socket_exists": connected,
+                 "socket_path": socket_path,
+-                "status": "FreeCAD running with AI Copilot workbench" if freecad_available 
++                "status": "FreeCAD running with AI Copilot workbench" if connected
+                          else "FreeCAD not running. Please start FreeCAD and switch to AI Copilot workbench"
+             }
+             return [types.TextContent(
