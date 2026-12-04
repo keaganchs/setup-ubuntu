@@ -106,6 +106,7 @@ git config --global --get-all include.path | grep -qxF "$DOTFILES_DIR/git/gitcon
 log "Installing tool configs"
 copy_config "$DOTFILES_DIR/config/nvim" "$HOME/.config/nvim"
 copy_config "$DOTFILES_DIR/config/tmux" "$HOME/.config/tmux"
+copy_config "$DOTFILES_DIR/config/yazi" "$HOME/.config/yazi"
 
 # tpm ships as a submodule; a plain `git clone` of this repo leaves it empty.
 if [ ! -f "$DOTFILES_DIR/config/tmux/plugins/tpm/tpm" ]; then

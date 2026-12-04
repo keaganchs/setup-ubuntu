@@ -7,8 +7,8 @@
 # stop to ask. Two ways to authenticate, neither needing a browser and neither
 # leaving a token in plaintext:
 #
-#   ssh    an ed25519 key, encrypted with a passphrase, plus an insteadOf
-#          rewrite so existing https remotes go over SSH too. The default: no
+#   ssh    an ed25519 key, encrypted with a passphrase, plus a pushInsteadOf
+#          rewrite so existing https remotes push over SSH too. The default: no
 #          helper, no keyring, no expiry, and it works the same on a headless
 #          server where there's no browser and no secret service to talk to.
 #   token  a personal access token kept in `pass` (gpg-encrypted on disk) and
@@ -35,9 +35,19 @@ fi
 # Credentials
 #
 
-# Either an insteadOf rewrite or a per-host helper counts as configured. Both
+# Earlier versions sent fetches over SSH too (insteadOf), so on a machine whose
+# key GitHub doesn't accept, or isn't unlocked yet, nvim couldn't download a
+# single public plugin. Move those rewrites to pushes only.
+git config --global --get-regexp '^url\.git@.*\.insteadof$' 2>/dev/null |
+  while read -r name url; do
+    git config --global "${name%.insteadof}.pushInsteadOf" "$url"
+    git config --global --unset-all "$name"
+    log "${name#url.} now applies to pushes only; fetches from $url stay on https"
+  done
+
+# Either a pushInsteadOf rewrite or a per-host helper counts as configured. Both
 # are only ever written by this script.
-if [ -n "$(git config --global --get-regexp '^(url\..*\.insteadof|credential\..*\.helper)$' 2>/dev/null)" ]; then
+if [ -n "$(git config --global --get-regexp '^(url\..*\.(push)?insteadof|credential\..*\.helper)$' 2>/dev/null)" ]; then
   log "git credentials already configured (git config --global --list | grep -E 'insteadof|helper')"
   exit 0
 fi
@@ -90,15 +100,11 @@ if [ "$method" = ssh ]; then
     chmod 600 "$HOME/.ssh/config"
   fi
 
-  # Makes the https remotes in repos cloned before today go over SSH without
-  # having to rewrite each one.
-  #
-  # ponytail: this rewrites *every* https URL for this host, so tools that
-  # fetch public dependencies from it (cargo, go, pip) also switch to SSH and
-  # need the key loaded in an agent. If that bites a non-interactive build,
-  # change insteadOf to pushInsteadOf -- fetches stay on https, pushes don't.
-  git config --global "url.git@$host:.insteadOf" "https://$host/"
-  log "https://$host/ URLs now go over SSH"
+  # Pushes to https remotes go over SSH without rewriting each remote. Only
+  # pushes: fetching public repos (nvim plugins, cargo, pip) stays on https and
+  # works before the key is unlocked. Clone private repos with their git@ URL.
+  git config --global "url.git@$host:.pushInsteadOf" "https://$host/"
+  log "pushes to https://$host/ now go over SSH"
 
   echo
   log "Add this public key at https://$host/settings/keys :"

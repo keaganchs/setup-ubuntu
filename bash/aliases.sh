@@ -18,4 +18,8 @@ alias gco='git checkout'
 alias gb='git branch'
 alias gp='git pull'
 
+# Slurm: my jobs only.
+alias sqq='squeue | grep $USER'
+alias sqc='clear && squeue | grep $USER'
+
 command -v thefuck >/dev/null 2>&1 && eval "$(thefuck --alias)"

@@ -7,6 +7,14 @@ source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 
 NVIM_DIR="$HOME/.local/share/nvim"
 
+# Mason's npm-based language servers and copilot.vim need node. Not fatal:
+# nvim itself works without it.
+bash "$(dirname "${BASH_SOURCE[0]}")/nvm.sh" \
+  || warn "node install failed: Mason's npm servers and Copilot won't work (retry: bash install.sh nvm)"
+# nvim-treesitter builds every parser with the tree-sitter CLI.
+bash "$(dirname "${BASH_SOURCE[0]}")/tree-sitter.sh" \
+  || warn "tree-sitter install failed: treesitter parsers won't build (retry: bash install.sh tree-sitter)"
+
 if [ -x "$NVIM_DIR/bin/nvim" ]; then
   log "neovim already installed ($("$NVIM_DIR/bin/nvim" --version | head -1))"
   exit 0

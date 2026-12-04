@@ -16,7 +16,7 @@ fi
 
 if [ -z "$(ls -A "$NVM_DIR/versions/node" 2>/dev/null)" ]; then
   log "installing node LTS"
-  nvm install --lts
+  nvm install --lts || exit 1
   nvm alias default 'lts/*'
 else
   log "node already installed ($(nvm version default))"

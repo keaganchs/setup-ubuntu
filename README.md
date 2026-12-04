@@ -19,6 +19,10 @@ to `~/.bashrc`. To redo just one thing, name it:
 bash ~/.dotfiles/install.sh nvim tmux
 ```
 
+`nvim` also installs node (via `nvm`), which Mason's npm-based language servers
+and copilot.vim need, and the `tree-sitter` CLI that builds treesitter parsers;
+if either fails it warns and carries on.
+
 Already-running programs keep the config they started with, so after a re-run
 that changed something: `prefix + r` in tmux, and reopen nvim.
 
@@ -53,7 +57,7 @@ Anything skipped is listed at the end of the run.
 - `packages/` — one script per tool, each safe to re-run. Scripts that can't do
   anything useful without root carry a `# requires-sudo` line and get skipped in
   unprivileged runs.
-- `config/nvim`, `config/tmux` — copied into `~/.config/<tool>`, since that's
+- `config/nvim`, `config/tmux`, `config/yazi` — copied into `~/.config/<tool>`, since that's
   where those tools require their config to live. The repo is the source of
   truth: edit here and re-run `install.sh` to apply. `copy_config` only writes
   the files the repo owns (what `git ls-files` reports, so `.gitignore` decides)
@@ -97,21 +101,15 @@ so the passphrase is asked for once per login, prints the public key to
 register, and sets
 
 ```
-url.git@<host>:.insteadOf = https://<host>/
+url.git@<host>:.pushInsteadOf = https://<host>/
 ```
 
 so repos already cloned over https push over SSH without their remotes being
-touched. The one cost of that rewrite: tools fetching *public* dependencies
-from the same host (cargo, go, pip) also switch to SSH and need the key in an
-agent. If that breaks an unattended build, change `insteadOf` to
-`pushInsteadOf` in `~/.gitconfig` — fetches go back to https and only pushes
-need the key. nvim's plugin manager is one of those tools, so
-`bash/ssh_agent.sh` makes sure every shell has an agent: the desktop's
-(gnome-keyring, or gcr on 24.04, which doesn't always export it) or, failing
-that — a TTY, an SSH login — one of its own at `$XDG_RUNTIME_DIR/ssh-agent.socket`
-that all shells share. The key is unlocked into it on first use: `git.sh`'s
-connection test does that during setup, and after a reboot run `ssh-add` once
-before letting nvim update plugins.
+touched. Only pushes: fetches stay on https, so nvim's plugin manager, cargo
+and pip download public repos without the key, even before it's unlocked or
+when the host doesn't accept it. Clone *private* repos with their `git@` URL.
+An older `insteadOf` rewrite from an earlier version of this repo is moved to
+`pushInsteadOf` the next time `git.sh` runs.
 
 **Personal access token.** For hosts that block SSH. Sets up a GPG key and a
 `pass` store if they don't exist, reads the token into `pass` at `git/<host>`,
@@ -122,6 +120,32 @@ Previously this repo set `credential.credentialStore` for
 git-credential-manager, which it never installed and which is what made pushes
 open a browser. `install.sh git` removes the leftover global
 `credential.helper` when it runs.
+
+## VPN for selected ssh hosts
+
+`vpn` (in `bash/functions.sh`) connects to an AnyConnect VPN with openconnect
+and exposes it only as a SOCKS proxy on `localhost:11080`, through ocproxy. It
+needs no root, and the rest of the machine's traffic doesn't go through the VPN.
+`packages/vpn.sh` installs the tools.
+
+Nothing about the VPN or your servers is in this repo. The server lives in
+`~/.config/vpn/env`, mode 600:
+
+```bash
+VPN_SERVER=vpn.example.com
+# VPN_OPTS=(--user=me --authgroup=Staff)   # optional openconnect options
+```
+
+Hosts that should use the VPN go in your untracked `~/.ssh/config`:
+
+```
+Host some-host
+  HostName 10.0.0.5
+  ProxyCommand nc -X 5 -x localhost:11080 %h %p
+```
+
+Then `vpn` (asks for the login, then runs in the background), `ssh some-host`,
+and `vpn stop` when done. `vpn status` shows whether it's up.
 
 ## Notes
 
@@ -313,10 +337,10 @@ open a browser. `install.sh git` removes the leftover global
   the program in the pane: `bash/inputrc` maps it to `backward-kill-word` and
   `config/nvim/init.lua` maps it to `<C-w>` for insert and command mode. Ctrl-w
   still deletes the bigger whitespace-delimited chunk in both.
-- **Scrollback is 500 lines, saved, and cleared by `clear`.**
+- **Scrollback is 2000 lines, saved, and cleared by `clear`.**
   `@resurrect-capture-pane-contents` puts each pane's scrollback into the save
   (a `pane_contents.tar.gz` beside it), so a restored pane comes back with its
-  text instead of empty. `history-limit` is set to 500 *after* tpm, since
+  text instead of empty. `history-limit` is set to 2000 *after* tpm, since
   tmux-sensible raises it to 50000 and that much per pane makes for a heavy
   save. tmux fixes the limit when a pane is created, so the new value applies
   to new panes and existing ones keep what they were born with. Clearing also

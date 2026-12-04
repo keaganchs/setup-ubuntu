@@ -1,0 +1,117 @@
+# Colours from nvim's scheme (config/nvim/lua/user/colorscheme.lua: vscode.nvim
+# on a #131215 background), so yazi looks the same in a terminal and in
+# yazi.nvim's float. Hex everywhere: the terminal's ANSI palette is Ubuntu's,
+# not VS Code's, so named colours wouldn't match.
+#
+# The exception is the bottom bar ([mode], [status] separators), which follows
+# the tmux status bar instead (config/tmux/scripts/restyle_status.sh): an accent
+# block with dark text, then a fill with light text. Blue at rest, orange for
+# "active" -- here, visual select/unset mode. Keep those in sync with BLUE,
+# ORANGE and RECOLOUR in that script.
+
+[app]
+overall = { fg = "#d4d4d4", bg = "#131215" } # Normal
+
+[mgr]
+cwd = { fg = "#9cdcfe" }
+
+find_keyword  = { fg = "#18a2fe", bold = true } # TelescopeMatching
+find_position = { fg = "#c586c0", bold = true, italic = true }
+
+# Markers and counts in VS Code's git-decoration colours.
+marker_copied   = { fg = "#81b88b", bg = "#81b88b" }
+marker_cut      = { fg = "#c74e39", bg = "#c74e39" }
+marker_marked   = { fg = "#8db9e2", bg = "#8db9e2" }
+marker_selected = { fg = "#e2c08d", bg = "#e2c08d" }
+count_copied    = { fg = "#131215", bg = "#81b88b" }
+count_cut       = { fg = "#131215", bg = "#c74e39" }
+count_selected  = { fg = "#131215", bg = "#e2c08d" }
+
+border_style = { fg = "#37343d" } # WinSeparator
+
+[indicator]
+current = { fg = "#d4d4d4", bg = "#04395e" } # TelescopeSelection
+parent  = { fg = "#d4d4d4", bg = "#2e2b33" } # the scheme's inactive-selection grey
+preview = { underline = true }
+# Full blocks instead of rounded caps: the highlight ends square. (yazi draws
+# the cap in the highlight colour, so a space would leave a gap instead.)
+padding = { open = "█", close = "█" }
+
+[mode]
+normal_main = { fg = "#0c1418", bg = "#8facda", bold = true }
+normal_alt  = { fg = "#cdd6f4", bg = "#1f282e" }
+select_main = { fg = "#0c1418", bg = "#daab8e", bold = true }
+select_alt  = { fg = "#cdd6f4", bg = "#1f282e" }
+unset_main  = { fg = "#0c1418", bg = "#daab8e", bold = true }
+unset_alt   = { fg = "#cdd6f4", bg = "#1f282e" }
+
+[status]
+# Left: square, like tmux's window tabs. Right: a rounded cap on the leftmost
+# block only, like tmux's right-hand segments (init.lua squares the inner join).
+sep_left  = { open = "", close = "" }
+sep_right = { open = "", close = "" } # powerline left half circle
+
+perm_sep   = { fg = "#808080" }
+perm_type  = { fg = "#569cd6" }
+perm_read  = { fg = "#dcdcaa" }
+perm_write = { fg = "#ce9178" }
+perm_exec  = { fg = "#b5cea8" }
+
+# Popups take Telescope's look: light border, blue selection.
+[which]
+border          = { fg = "#d4d4d4" }
+cand            = { fg = "#9cdcfe" }
+rest            = { fg = "#808080" }
+desc            = { fg = "#c586c0" }
+separator_style = { fg = "#808080" }
+
+[confirm]
+border = { fg = "#d4d4d4" }
+title  = { fg = "#d4d4d4" }
+
+[spot]
+border   = { fg = "#d4d4d4" }
+title    = { fg = "#d4d4d4" }
+tbl_col  = { fg = "#569cd6" }
+tbl_cell = { fg = "#d4d4d4", bg = "#04395e" }
+
+[notify]
+title_info  = { fg = "#81b88b" }
+title_warn  = { fg = "#e2c08d" }
+title_error = { fg = "#f44747" }
+
+[pick]
+border = { fg = "#d4d4d4" }
+active = { fg = "#d4d4d4", bg = "#04395e" }
+
+[input]
+border   = { fg = "#d4d4d4" }
+selected = { bg = "#264f78" } # Visual
+
+[cmp]
+border = { fg = "#d4d4d4" }
+active = { fg = "#d4d4d4", bg = "#04395e" }
+
+[tasks]
+border  = { fg = "#d4d4d4" }
+hovered = { fg = "#d4d4d4", bg = "#04395e" }
+
+[help]
+border  = { fg = "#d4d4d4" }
+chord   = { fg = "#9cdcfe" }
+hovered = { fg = "#d4d4d4", bg = "#04395e" }
+
+# yazi's stock rules, recoloured from the syntax palette.
+[filetype]
+rules = [
+	{ mime = "**/image/*", fg = "#dcdcaa" },
+	{ mime = "**/{audio,video}/*", fg = "#c586c0" },
+	{ mime = "**/application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", fg = "#ce9178" },
+	{ mime = "**/application/{pdf,doc,rtf}", fg = "#4ec9b0" },
+	{ mime = "vfs/{absent,stale}", fg = "#808080" },
+	{ url = "*", is = "orphan", bg = "#6f1313" },
+	{ url = "*", is = "exec", fg = "#b5cea8" },
+	{ url = "*", is = "dummy", bg = "#6f1313" },
+	{ url = "*/", is = "dummy", bg = "#6f1313" },
+	{ url = "*/", fg = "#569cd6" }, # Directory
+]

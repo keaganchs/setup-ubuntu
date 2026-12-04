@@ -72,6 +72,10 @@
       "rev": "0ca6a21386021e74a91034365809dcca56ed13f0",
       "src": "https://github.com/SirVer/ultisnips"
     },
+    "venv-selector.nvim": {
+      "rev": "cc4bb3975de8835291f9bb45889e96c6b2795fc4",
+      "src": "https://github.com/linux-cultist/venv-selector.nvim"
+    },
     "vim-tmux-navigator": {
       "rev": "e41c431a0c7b7388ae7ba341f01a0d217eb3a432",
       "src": "https://github.com/christoomey/vim-tmux-navigator"
