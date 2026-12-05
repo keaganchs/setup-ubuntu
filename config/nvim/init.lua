@@ -56,7 +56,6 @@ vim.keymap.set("i", "<C-h>", "<C-w>")
 vim.keymap.set("c", "<C-h>", "<C-w>")
 
 require("user/colorscheme")
-require("user/oil")
 require("user/copilot")
 require("user/lsp")
 require("user/dap")

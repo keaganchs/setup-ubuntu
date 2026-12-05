@@ -240,10 +240,11 @@ and `vpn stop` when done. `vpn status` shows whether it's up.
   preview tools (ffmpegthumbnailer, imagemagick, p7zip-full, poppler-utils) and
   only warns if it can't, so an unprivileged run still leaves yazi working.
   In nvim, [yazi.nvim](https://github.com/mikavilpas/yazi.nvim) opens it in a
-  float: `<leader>-` at the current file, `<leader>cw` at the working directory,
-  `<C-Up>` to resume the last session, and `<F1>` for its help. Directories
-  still open in oil.nvim (`open_for_directories` is left off), and plenary, its
-  one hard dependency, already comes in with telescope.
+  float: `-` (or `<leader>-`) at the current file, `<leader>cw` at the working
+  directory, `<C-Up>` to resume the last session, and `<F1>` for its help. It
+  is also nvim's file browser: `nvim .` or `:e somedir` opens yazi there (netrw
+  is disabled). plenary, its one hard dependency, already comes in with
+  telescope.
 - **Markdown preview in the browser.**
   [markdown-preview.nvim](https://github.com/iamcco/markdown-preview.nvim)
   renders the current buffer live at `<leader>mp` (or `:MarkdownPreview`), in a

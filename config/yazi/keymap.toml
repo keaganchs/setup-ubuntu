@@ -1,0 +1,7 @@
+[mgr]
+prepend_keymap = [
+	# Like oil.nvim's `-`. Replaces yazi's absolute-symlink key; `_` still makes
+	# a relative symlink.
+	{ on = "-", run = "leave", desc = "Back to the parent directory" },
+	{ on = [ "g", "p" ], run = "cd ~/projects", desc = "Go to ~/projects" },
+]
