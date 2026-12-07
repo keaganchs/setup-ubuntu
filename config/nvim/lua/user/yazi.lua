@@ -21,6 +21,23 @@ vim.api.nvim_create_autocmd("VimEnter", {
     end,
 })
 
+-- Alt-hjkl in yazi's float: move tmux panes, as everywhere else. tmux hands
+-- these keys to nvim (vim-tmux-navigator), and terminal mode would pass them on
+-- into yazi.
+vim.api.nvim_create_autocmd("FileType", {
+    pattern = "yazi",
+    callback = function(ev)
+        if not vim.env.TMUX then
+            return
+        end
+        for key, dir in pairs({ h = "-L", j = "-D", k = "-U", l = "-R" }) do
+            vim.keymap.set("t", "<M-" .. key .. ">", function()
+                vim.system({ "tmux", "select-pane", dir })
+            end, { buffer = ev.buf })
+        end
+    end,
+})
+
 vim.keymap.set({ "n", "v" }, "<leader>-", "<cmd>Yazi<cr>", { desc = "Open yazi at the current file" })
 -- `-` again inside yazi goes up a directory (config/yazi/keymap.toml).
 vim.keymap.set("n", "-", "<cmd>Yazi<cr>", { desc = "Open yazi at the current file" })
